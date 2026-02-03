@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jjang051.board02.dao.BoardDao">
+
+    <!-- 검색 조건 동적쿼리 -->
+    <sql id="searchWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="type == 'title'">
+                        title LIKE CONCAT(CONCAT('%', #{keyword}), '%')
+                    </when>
+                    <when test="type == 'writer'">
+                        writer LIKE CONCAT(CONCAT('%', #{keyword}), '%')
+                    </when>
+                    <when test="type == 'content'">
+                        content LIKE CONCAT(CONCAT('%', #{keyword}), '%')
+                    </when>
+                </choose>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 게시글 작성 -->
+    <insert id="writeBoard" parameterType="BoardDto">
+        INSERT INTO board(id, title, content, writer, regdate, hit, password, secretValue, secretPW, userid)
+        VALUES (board_seq.nextval, #{title}, #{content}, #{writer}, SYSDATE, 1, #{password}, #{secretValue}, #{secretPW}, #{userID})
+    </insert>
+
+    <!-- 전체 게시글 조회 (페이징 + 검색) -->
+    <select id="findAll" resultType="BoardDto" parameterType="PageDto">
+        SELECT id, writer, title, content, regdate, hit, password, secretValue
+        FROM board
+        <include refid="searchWhere"/>
+        ORDER BY id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <!-- ID로 게시글 조회 -->
+    <select id="findById" resultType="BoardDto" parameterType="int">
+        SELECT * FROM board WHERE id = #{id}
+    </select>
+
+    <!-- 이전 글 조회 -->
+    <select id="findPrev" parameterType="int" resultType="BoardDto">
+        <![CDATA[
+            SELECT * FROM board WHERE id < #{id}
+            ORDER BY id DESC
+            FETCH FIRST 1 ROWS ONLY
+        ]]>
+    </select>
+
+    <!-- 다음 글 조회 -->
+    <select id="findNext" parameterType="int" resultType="BoardDto">
+        <![CDATA[
+            SELECT * FROM board WHERE id > #{id}
+            ORDER BY id ASC
+            FETCH FIRST 1 ROWS ONLY
+        ]]>
+    </select>
+
+    <!-- 게시글 삭제 -->
+    <delete id="deleteBoard" parameterType="BoardDto">
+        DELETE FROM board WHERE id = #{id} AND password = #{password}
+    </delete>
+
+    <!-- 전체 게시글 수 조회 (검색 포함) -->
+    <select id="totalBoard" parameterType="PageDto" resultType="int">
+        SELECT COUNT(*) AS total FROM board
+        <include refid="searchWhere"/>
+    </select>
+
+    <!-- 게시글 검색 -->
+    <select id="search" parameterType="PageDto" resultType="BoardDto">
+        SELECT id, writer, title, content, regdate, hit, password, secretValue
+        FROM board
+        <include refid="searchWhere"/>
+        ORDER BY id DESC
+    </select>
+
+<!--    정재현 Mapper 추가 : 비밀글 비밀번호 내용 추가 25-10-22 11:57 -->
+    <select id="secretPW" parameterType="BoardDto" resultType="String">
+        SELECT secretpw
+        FROM board
+        WHERE id = #{id}
+        AND secretValue = #{secretValue}
+    </select>
+
+<!--정재현 Mapper추가 updateBoard => index id를 비교하여 내용 수정-->
+    <update id="updateBoard" parameterType="BoardDto">
+        <!--        UPDATE board SET title='수정', content='수정', writer='수정', hit='2' WHERE id = 4-->
+        UPDATE board SET
+        title=#{title},
+        content=#{content},
+        writer=#{writer},
+        secretValue=#{secretValue},
+        secretPW=#{secretPW}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findAllUserID" resultType="BoardWithMemberDto" parameterType="map">
+        SELECT
+        b.id,
+<!--        b.userid AS writer_id,-->
+        b.title,
+        b.content,
+        b.regdate,
+        b.hit,
+        b.secretValue,
+        m.userid AS real_id,
+        m.username AS writer_name
+        FROM board b
+        JOIN member m ON b.userid = m.userid
+        where m.userid = #{userID}
+        ORDER BY b.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+    <select id="countUserPosts" resultType="int" parameterType="string">
+        SELECT COUNT(*) FROM board WHERE userID = #{userID}
+    </select>
+
+
+</mapper>

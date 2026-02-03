@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head::head('회원가입')}"></head>
+<body>
+<header th:replace="~{fragments/header}"></header>
+
+<form action="../member/signup" method="post" th:object="${memberDto}" class="max-w-2xl mx-auto space-y-4">
+    <!-- 제목 -->
+    <h1 class="text-3xl my-10">회원가입</h1>
+<!--    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-error shadow mb-4">-->
+<!--        <span>-->
+<!--            <ul class="list-disc pl-5">-->
+<!--                <li th:each="err : ${#fields.globalErrors()}" th:text="${err}"></li>-->
+<!--            </ul>-->
+<!--        </span>-->
+<!--    </div>-->
+    <div class="form-control">
+        <label class="label">
+            <span class="label-text font-bold  mb-2">USER ID</span>
+        </label>
+        <div class="flex items-center gap-2">
+            <input type="text" th:field="*{userID}" placeholder="아이디를 입력하세요."
+                   class="input input-bordered flex-1 "/>
+            <button type="button" class="btn btn-primary" id="btn-id-check">아이디 중복 확인</button>
+        </div>
+        <div th:if="${#fields.hasErrors('userID')}"
+             th:errors="*{userID}"
+             class="text-error text-sm mt-1"></div>
+    </div>
+    <div class="form-control">
+        <label class="label mb-2">
+            <span class="label-text font-bold">PASSWORD</span>
+        </label>
+        <input type="password" th:field="*{userPW}" placeholder="비밀번호 입력"
+               class="input input-bordered w-full"/>
+        <div th:if="${#fields.hasErrors('userPW')}"
+             th:errors="*{userPW}"
+             class="text-error text-sm mt-1"></div>
+    </div>
+    <div class="form-control">
+        <label class="label mb-2">
+            <span class="label-text font-bold">PASSWORD CONFIRM</span>
+        </label>
+        <input type="password" th:field="*{userPWConfirm}" placeholder="비밀번호 입력"
+               class="input input-bordered w-full"/>
+        <div th:if="${#fields.hasErrors('userPWConfirm')}"
+             th:errors="*{userPWConfirm}"
+             class="text-error text-sm mt-1"></div>
+    </div>
+
+    <!-- 글쓴이 -->
+    <div class="form-control">
+        <label class="label mb-2">
+            <span class="label-text font-bold">USER NAME</span>
+        </label>
+        <input type="text" th:field="*{userName}" placeholder="이름"
+               class="input input-bordered w-full"/>
+        <div th:if="${#fields.hasErrors('userName')}"
+             th:errors="*{userName}"
+             class="text-error text-sm mt-1"></div>
+    </div>
+
+    <div class="form-control">
+        <label class="label mb-2">
+            <span class="label-text font-bold">EMAIL</span>
+        </label>
+        <input type="text" th:field="*{userEmail}" placeholder="이메일"
+               class="input input-bordered w-full"/>
+        <div th:if="${#fields.hasErrors('userEmail')}"
+             th:errors="*{userEmail}"
+             class="text-error text-sm mt-1"></div>
+    </div>
+
+    <!-- 내용 -->
+
+
+    <!-- 비밀번호 -->
+
+
+    <!-- 버튼 -->
+    <div class="form-control mt-6">
+        <button class="btn btn-primary w-full">회원가입</button>
+    </div>
+
+
+    <!-- 토스트 영역 (초기에는 숨김 처리) -->
+    <div id="toast-container" class="toast toast-end" style="display: none;">
+        <div id="toast-info" class="alert alert-error" style="display: none;">
+            <span>중복된 데이터 입니다!!.</span>
+        </div>
+        <div id="toast-success" class="alert alert-success" style="display: none;">
+            <span>중복되지 않은 데이터입니다~.</span>
+        </div>
+    </div>
+
+</form>
+
+<div th:replace="~{fragments/footer::footer-sns}"></div>
+<script>
+    const btnIdCheck = document.querySelector("#btn-id-check");
+    const userID = document.querySelector("#userID");
+
+    const toastContainer = document.querySelector("#toast-container");
+    const toastInfo = document.querySelector("#toast-info");
+    const toastSuccess = document.querySelector("#toast-success");
+
+    btnIdCheck.addEventListener("click", async (e) => {
+        const res = await fetch("/member/idCheck", {
+            method: "post",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({userID: userID.value})
+        })
+        const data = await res.json();
+        console.log(data);
+        // 토스트 초기화
+        
+        toastInfo.style.display = "none";
+        toastSuccess.style.display = "none";
+        toastContainer.style.display = "block";
+
+        if (data.isDuplicate) {
+            toastInfo.style.display = "block";
+        } else {
+            toastSuccess.style.display = "block";
+        }
+
+        // 3초 후 자동 숨김
+        setTimeout(() => {
+            toastContainer.style.display = "none";
+        }, 3000);
+
+    })
+    //로그인까지 만들어 보기...
+
+</script>
+</body>
+</html>
